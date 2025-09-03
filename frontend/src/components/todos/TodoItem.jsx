@@ -1,17 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { TODO_STATUS } from '../../utils/constants';
 
-const TodoItem = ({ todo, onUpdate, onDelete }) => {
+const TodoItem = ({ todo, onToggleComplete, onDelete, onEdit }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(todo.text || todo.title || '');
 
   const handleToggleComplete = async () => {
-    const newStatus = todo.completed ? TODO_STATUS.PENDING : TODO_STATUS.COMPLETED;
-    const success = await onUpdate(todo.id, {
-      ...todo,
-      completed: !todo.completed,
-      status: newStatus
-    });
+    const success = await onToggleComplete(todo.id);
     
     if (!success) {
       // Revert optimistic update if it failed
@@ -19,26 +14,29 @@ const TodoItem = ({ todo, onUpdate, onDelete }) => {
     }
   };
 
+  const editInputRef = useRef(null);
+  const [originalText, setOriginalText] = useState('');
+
   const handleEdit = () => {
     setIsEditing(true);
     setEditText(todo.text || todo.title || '');
+    setOriginalText(todo.text || todo.title || '');
   };
 
   const handleSaveEdit = async () => {
-    if (editText.trim() === '') {
-      setEditText(todo.text || todo.title || '');
-      setIsEditing(false);
+    const trimmedText = editText.trim();
+    
+    // Don't save if text is empty or unchanged
+    if (trimmedText === '' || trimmedText === originalText) {
+      handleCancelEdit();
       return;
     }
 
-    const success = await onUpdate(todo.id, {
-      ...todo,
-      text: editText.trim(),
-      title: editText.trim()
-    });
+    const success = await onEdit(todo.id, trimmedText);
 
     if (success) {
       setIsEditing(false);
+      setOriginalText(trimmedText);
     } else {
       // Keep editing mode if update failed
       console.error('Failed to update todo text');
@@ -46,17 +44,33 @@ const TodoItem = ({ todo, onUpdate, onDelete }) => {
   };
 
   const handleCancelEdit = () => {
-    setEditText(todo.text || todo.title || '');
+    setEditText(originalText);
     setIsEditing(false);
   };
 
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter') {
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
       handleSaveEdit();
     } else if (e.key === 'Escape') {
+      e.preventDefault();
       handleCancelEdit();
     }
   };
+
+  const handleDoubleClick = () => {
+    if (!isEditing) {
+      handleEdit();
+    }
+  };
+
+  // Focus the input when entering edit mode
+  useEffect(() => {
+    if (isEditing && editInputRef.current) {
+      editInputRef.current.focus();
+      editInputRef.current.select();
+    }
+  }, [isEditing]);
 
   return (
     <div className={`todo-item ${todo.completed ? 'completed' : ''}`}>
@@ -70,22 +84,30 @@ const TodoItem = ({ todo, onUpdate, onDelete }) => {
 
       {isEditing ? (
         <input
+          ref={editInputRef}
           type="text"
           value={editText}
           onChange={(e) => setEditText(e.target.value)}
           onBlur={handleSaveEdit}
-          onKeyDown={handleKeyPress}
-          className="todo-text"
-          style={{ flex: 1, margin: 0 }}
-          autoFocus
+          onKeyDown={handleKeyDown}
+          className="todo-text todo-text-input"
           aria-label="Edit todo text"
+          maxLength={255}
         />
       ) : (
         <span 
           className="todo-text"
-          onClick={handleEdit}
-          style={{ cursor: 'text' }}
-          title="Click to edit"
+          onDoubleClick={handleDoubleClick}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleEdit();
+            }
+          }}
+          title="Double-click or press Enter/Space to edit"
+          aria-label={`Todo: ${todo.text || todo.title}. Double-click to edit.`}
         >
           {todo.text || todo.title}
         </span>

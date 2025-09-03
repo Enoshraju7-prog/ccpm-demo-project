@@ -9,6 +9,8 @@ const TodoList = () => {
   const [todos, setTodos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [filter, setFilter] = useState('all'); // 'all', 'active', 'completed'
+  const [sortBy, setSortBy] = useState('newest'); // 'newest', 'oldest', 'alphabetical'
 
   useEffect(() => {
     fetchTodos();
@@ -73,6 +75,65 @@ const TodoList = () => {
     }
   };
 
+  const handleToggleComplete = async (id) => {
+    const todo = todos.find(t => t.id === id);
+    if (!todo) return false;
+    
+    return await handleUpdateTodo(id, {
+      ...todo,
+      completed: !todo.completed
+    });
+  };
+
+  const handleEditTodo = async (id, newText) => {
+    const todo = todos.find(t => t.id === id);
+    if (!todo) return false;
+    
+    return await handleUpdateTodo(id, {
+      ...todo,
+      text: newText,
+      title: newText
+    });
+  };
+
+  // Filter and sort todos
+  const getFilteredAndSortedTodos = () => {
+    let filtered = todos;
+    
+    // Apply filter
+    switch (filter) {
+      case 'active':
+        filtered = todos.filter(todo => !todo.completed);
+        break;
+      case 'completed':
+        filtered = todos.filter(todo => todo.completed);
+        break;
+      default:
+        filtered = todos;
+    }
+    
+    // Apply sorting
+    switch (sortBy) {
+      case 'oldest':
+        filtered.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+        break;
+      case 'alphabetical':
+        filtered.sort((a, b) => (a.text || a.title || '').localeCompare(b.text || b.title || ''));
+        break;
+      default: // newest
+        filtered.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    }
+    
+    return filtered;
+  };
+
+  const displayedTodos = getFilteredAndSortedTodos();
+  const todoStats = {
+    total: todos.length,
+    completed: todos.filter(todo => todo.completed).length,
+    active: todos.filter(todo => !todo.completed).length
+  };
+
   if (loading) {
     return <LoadingSpinner text="Loading todos..." />;
   }
@@ -92,19 +153,59 @@ const TodoList = () => {
 
       <AddTodo onAdd={handleAddTodo} />
 
+      {todos.length > 0 && (
+        <div className="todo-controls">
+          <div className="todo-stats">
+            <span>Total: {todoStats.total}</span>
+            <span>Active: {todoStats.active}</span>
+            <span>Completed: {todoStats.completed}</span>
+          </div>
+          
+          <div className="todo-filters">
+            <label>Filter:</label>
+            <select 
+              value={filter} 
+              onChange={(e) => setFilter(e.target.value)}
+              aria-label="Filter todos"
+            >
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="completed">Completed</option>
+            </select>
+            
+            <label>Sort:</label>
+            <select 
+              value={sortBy} 
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort todos"
+            >
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="alphabetical">Alphabetical</option>
+            </select>
+          </div>
+        </div>
+      )}
+
       {todos.length === 0 ? (
         <div className="empty-state">
           <h3>No todos yet</h3>
           <p>Add your first todo item above to get started!</p>
         </div>
+      ) : displayedTodos.length === 0 ? (
+        <div className="empty-state">
+          <h3>No todos match your filter</h3>
+          <p>Try changing your filter settings or add a new todo.</p>
+        </div>
       ) : (
         <div className="todo-list">
-          {todos.map((todo) => (
+          {displayedTodos.map((todo) => (
             <TodoItem
               key={todo.id}
               todo={todo}
-              onUpdate={handleUpdateTodo}
+              onToggleComplete={handleToggleComplete}
               onDelete={handleDeleteTodo}
+              onEdit={handleEditTodo}
             />
           ))}
         </div>
