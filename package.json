@@ -1,0 +1,21 @@
+{
+  "name": "todo-list-app",
+  "version": "1.0.0",
+  "description": "A full-stack todo list application with React frontend and Node.js backend",
+  "private": true,
+  "scripts": {
+    "dev": "npm run dev:backend & npm run dev:frontend",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && npm run dev",
+    "start:frontend": "cd frontend && npm run dev",
+    "start:backend": "cd backend && npm start",
+    "build": "cd frontend && npm run build",
+    "test": "npm run test:backend && npm run test:frontend",
+    "test:backend": "cd backend && npm test",
+    "test:frontend": "cd frontend && npm run lint",
+    "install:all": "npm install && cd frontend && npm install && cd ../backend && npm install"
+  },
+  "keywords": ["todo", "react", "nodejs", "express", "sqlite"],
+  "author": "",
+  "license": "MIT"
+}
