@@ -1,138 +1,52 @@
-import { useState, useEffect } from 'react';
-import { todoAPI } from '../../services/api';
-import { ERROR_MESSAGES } from '../../utils/constants';
+import { useState } from 'react';
+import { useTodos } from '../../hooks/useTodos';
 import TodoItem from './TodoItem';
 import AddTodo from './AddTodo';
 import LoadingSpinner from '../common/LoadingSpinner';
+import ErrorMessage from '../common/ErrorMessage';
 
 const TodoList = () => {
-  const [todos, setTodos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const {
+    todos,
+    loading,
+    error,
+    addTodo,
+    deleteTodo,
+    toggleComplete,
+    editTodo,
+    getFilteredAndSortedTodos,
+    getTodoStats,
+    refreshTodos,
+    clearError
+  } = useTodos();
+
   const [filter, setFilter] = useState('all'); // 'all', 'active', 'completed'
   const [sortBy, setSortBy] = useState('newest'); // 'newest', 'oldest', 'alphabetical'
 
-  useEffect(() => {
-    fetchTodos();
-  }, []);
-
-  const fetchTodos = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await todoAPI.getAllTodos();
-      setTodos(response.data);
-    } catch (err) {
-      console.error('Failed to fetch todos:', err);
-      setError(ERROR_MESSAGES.TODO_FETCH_FAILED);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleAddTodo = async (todoData) => {
-    try {
-      setError(null);
-      const response = await todoAPI.createTodo(todoData);
-      setTodos(prev => [response.data, ...prev]);
-      return true;
-    } catch (err) {
-      console.error('Failed to create todo:', err);
-      setError(ERROR_MESSAGES.TODO_CREATE_FAILED);
-      return false;
-    }
-  };
-
-  const handleUpdateTodo = async (id, updatedData) => {
-    try {
-      setError(null);
-      const response = await todoAPI.updateTodo(id, updatedData);
-      setTodos(prev => 
-        prev.map(todo => 
-          todo.id === id ? response.data : todo
-        )
-      );
-      return true;
-    } catch (err) {
-      console.error('Failed to update todo:', err);
-      setError(ERROR_MESSAGES.TODO_UPDATE_FAILED);
-      return false;
-    }
+    const result = await addTodo(todoData);
+    return result.success;
   };
 
   const handleDeleteTodo = async (id) => {
     if (!window.confirm('Are you sure you want to delete this todo?')) {
       return;
     }
-
-    try {
-      setError(null);
-      await todoAPI.deleteTodo(id);
-      setTodos(prev => prev.filter(todo => todo.id !== id));
-    } catch (err) {
-      console.error('Failed to delete todo:', err);
-      setError(ERROR_MESSAGES.TODO_DELETE_FAILED);
-    }
+    await deleteTodo(id);
   };
 
   const handleToggleComplete = async (id) => {
-    const todo = todos.find(t => t.id === id);
-    if (!todo) return false;
-    
-    return await handleUpdateTodo(id, {
-      ...todo,
-      completed: !todo.completed
-    });
+    const result = await toggleComplete(id);
+    return result.success;
   };
 
   const handleEditTodo = async (id, newText) => {
-    const todo = todos.find(t => t.id === id);
-    if (!todo) return false;
-    
-    return await handleUpdateTodo(id, {
-      ...todo,
-      text: newText,
-      title: newText
-    });
+    const result = await editTodo(id, newText);
+    return result.success;
   };
 
-  // Filter and sort todos
-  const getFilteredAndSortedTodos = () => {
-    let filtered = todos;
-    
-    // Apply filter
-    switch (filter) {
-      case 'active':
-        filtered = todos.filter(todo => !todo.completed);
-        break;
-      case 'completed':
-        filtered = todos.filter(todo => todo.completed);
-        break;
-      default:
-        filtered = todos;
-    }
-    
-    // Apply sorting
-    switch (sortBy) {
-      case 'oldest':
-        filtered.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
-        break;
-      case 'alphabetical':
-        filtered.sort((a, b) => (a.text || a.title || '').localeCompare(b.text || b.title || ''));
-        break;
-      default: // newest
-        filtered.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-    }
-    
-    return filtered;
-  };
-
-  const displayedTodos = getFilteredAndSortedTodos();
-  const todoStats = {
-    total: todos.length,
-    completed: todos.filter(todo => todo.completed).length,
-    active: todos.filter(todo => !todo.completed).length
-  };
+  const displayedTodos = getFilteredAndSortedTodos(filter, sortBy);
+  const todoStats = getTodoStats();
 
   if (loading) {
     return <LoadingSpinner text="Loading todos..." />;
@@ -145,11 +59,13 @@ const TodoList = () => {
         <p>Keep track of your tasks and stay organized</p>
       </div>
 
-      {error && (
-        <div className="error-state">
-          <strong>Error:</strong> {error}
-        </div>
-      )}
+      <ErrorMessage 
+        error={error}
+        onRetry={refreshTodos}
+        onDismiss={clearError}
+        autoHide={true}
+        autoHideDelay={8000}
+      />
 
       <AddTodo onAdd={handleAddTodo} />
 

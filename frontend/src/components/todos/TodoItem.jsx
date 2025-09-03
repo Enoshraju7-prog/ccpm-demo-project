@@ -4,13 +4,21 @@ import { TODO_STATUS } from '../../utils/constants';
 const TodoItem = ({ todo, onToggleComplete, onDelete, onEdit }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(todo.text || todo.title || '');
+  const [isToggling, setIsToggling] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleToggleComplete = async () => {
-    const success = await onToggleComplete(todo.id);
-    
-    if (!success) {
-      // Revert optimistic update if it failed
-      console.error('Failed to update todo status');
+    setIsToggling(true);
+    try {
+      const success = await onToggleComplete(todo.id);
+      
+      if (!success) {
+        // Revert optimistic update if it failed
+        console.error('Failed to update todo status');
+      }
+    } finally {
+      setIsToggling(false);
     }
   };
 
@@ -32,20 +40,34 @@ const TodoItem = ({ todo, onToggleComplete, onDelete, onEdit }) => {
       return;
     }
 
-    const success = await onEdit(todo.id, trimmedText);
+    setIsSaving(true);
+    try {
+      const success = await onEdit(todo.id, trimmedText);
 
-    if (success) {
-      setIsEditing(false);
-      setOriginalText(trimmedText);
-    } else {
-      // Keep editing mode if update failed
-      console.error('Failed to update todo text');
+      if (success) {
+        setIsEditing(false);
+        setOriginalText(trimmedText);
+      } else {
+        // Keep editing mode if update failed
+        console.error('Failed to update todo text');
+      }
+    } finally {
+      setIsSaving(false);
     }
   };
 
   const handleCancelEdit = () => {
     setEditText(originalText);
     setIsEditing(false);
+  };
+
+  const handleDelete = async () => {
+    setIsDeleting(true);
+    try {
+      await onDelete(todo.id);
+    } finally {
+      // Don't reset isDeleting here as the component might be unmounted
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -73,14 +95,16 @@ const TodoItem = ({ todo, onToggleComplete, onDelete, onEdit }) => {
   }, [isEditing]);
 
   return (
-    <div className={`todo-item ${todo.completed ? 'completed' : ''}`}>
+    <div className={`todo-item ${todo.completed ? 'completed' : ''} ${isDeleting ? 'deleting' : ''}`}>
       <input
         type="checkbox"
         className="todo-checkbox"
         checked={todo.completed || false}
         onChange={handleToggleComplete}
+        disabled={isToggling || isDeleting}
         aria-label={`Mark "${todo.text || todo.title}" as ${todo.completed ? 'incomplete' : 'complete'}`}
       />
+      {isToggling && <span className="loading-spinner small" />}
 
       {isEditing ? (
         <input
@@ -119,12 +143,21 @@ const TodoItem = ({ todo, onToggleComplete, onDelete, onEdit }) => {
             <button
               onClick={handleSaveEdit}
               className="primary"
+              disabled={isSaving}
               aria-label="Save changes"
             >
-              Save
+              {isSaving ? (
+                <>
+                  <span className="loading-spinner small" />
+                  Saving...
+                </>
+              ) : (
+                'Save'
+              )}
             </button>
             <button
               onClick={handleCancelEdit}
+              disabled={isSaving}
               aria-label="Cancel editing"
             >
               Cancel
@@ -134,16 +167,25 @@ const TodoItem = ({ todo, onToggleComplete, onDelete, onEdit }) => {
           <>
             <button
               onClick={handleEdit}
+              disabled={isDeleting}
               aria-label="Edit todo"
             >
               Edit
             </button>
             <button
-              onClick={() => onDelete(todo.id)}
+              onClick={handleDelete}
               className="btn-danger"
+              disabled={isDeleting}
               aria-label="Delete todo"
             >
-              Delete
+              {isDeleting ? (
+                <>
+                  <span className="loading-spinner small" />
+                  Deleting...
+                </>
+              ) : (
+                'Delete'
+              )}
             </button>
           </>
         )}
