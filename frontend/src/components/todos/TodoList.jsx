@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { useTodos } from '../../hooks/useTodos';
+import { useToast } from '../common/ToastContainer';
 import TodoItem from './TodoItem';
 import AddTodo from './AddTodo';
 import LoadingSpinner from '../common/LoadingSpinner';
 import ErrorMessage from '../common/ErrorMessage';
+import ConfirmDialog from '../common/ConfirmDialog';
+import TodoSkeleton from '../common/TodoSkeleton';
 
 const TodoList = () => {
   const {
@@ -20,28 +23,58 @@ const TodoList = () => {
     clearError
   } = useTodos();
 
+  const { showSuccess, showError } = useToast();
+
   const [filter, setFilter] = useState('all'); // 'all', 'active', 'completed'
   const [sortBy, setSortBy] = useState('newest'); // 'newest', 'oldest', 'alphabetical'
+  const [confirmDelete, setConfirmDelete] = useState(null);
 
   const handleAddTodo = async (todoData) => {
     const result = await addTodo(todoData);
+    if (result.success) {
+      showSuccess('Todo added successfully!');
+    } else {
+      showError(result.error || 'Failed to add todo');
+    }
     return result.success;
   };
 
   const handleDeleteTodo = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this todo?')) {
-      return;
+    const todo = todos.find(t => t.id === id);
+    setConfirmDelete({ id, title: todo?.text || todo?.title || 'this todo' });
+  };
+
+  const confirmDeleteTodo = async () => {
+    if (confirmDelete) {
+      const result = await deleteTodo(confirmDelete.id);
+      if (result.success) {
+        showSuccess('Todo deleted successfully!');
+      } else {
+        showError(result.error || 'Failed to delete todo');
+      }
+      setConfirmDelete(null);
     }
-    await deleteTodo(id);
   };
 
   const handleToggleComplete = async (id) => {
     const result = await toggleComplete(id);
+    const todo = todos.find(t => t.id === id);
+    if (result.success && todo) {
+      const message = !todo.completed ? 'Todo completed!' : 'Todo marked as active';
+      showSuccess(message);
+    } else {
+      showError(result.error || 'Failed to update todo');
+    }
     return result.success;
   };
 
   const handleEditTodo = async (id, newText) => {
     const result = await editTodo(id, newText);
+    if (result.success) {
+      showSuccess('Todo updated successfully!');
+    } else {
+      showError(result.error || 'Failed to update todo');
+    }
     return result.success;
   };
 
@@ -49,7 +82,15 @@ const TodoList = () => {
   const todoStats = getTodoStats();
 
   if (loading) {
-    return <LoadingSpinner text="Loading todos..." />;
+    return (
+      <div className="todo-app">
+        <div className="todo-header">
+          <h1>My Todo List</h1>
+          <p>Keep track of your tasks and stay organized</p>
+        </div>
+        <TodoSkeleton count={3} />
+      </div>
+    );
   }
 
   return (
@@ -126,6 +167,17 @@ const TodoList = () => {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={!!confirmDelete}
+        title="Delete Todo"
+        message={`Are you sure you want to delete "${confirmDelete?.title}"? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="danger"
+        onConfirm={confirmDeleteTodo}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </div>
   );
 };
