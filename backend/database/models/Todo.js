@@ -29,7 +29,8 @@ class Todo {
     }
 
     const title = todoData.title.trim();
-    const description = todoData.description ? todoData.description.trim() : null;
+    const description = todoData.description === null || todoData.description === undefined ? null : 
+                       (typeof todoData.description === 'string' ? todoData.description.trim() : String(todoData.description));
     const completed = todoData.completed === true;
 
     try {
@@ -137,7 +138,9 @@ class Todo {
 
     if (updateData.description !== undefined) {
       updates.push('description = ?');
-      params.push(updateData.description ? updateData.description.trim() : null);
+      const descriptionValue = updateData.description === null || updateData.description === undefined ? null : 
+                              (typeof updateData.description === 'string' ? updateData.description.trim() : String(updateData.description));
+      params.push(descriptionValue);
     }
 
     if (updateData.completed !== undefined) {

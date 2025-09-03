@@ -1,0 +1,804 @@
+{
+  "info": {
+    "name": "Todo List API",
+    "description": "Comprehensive collection for testing the Todo List API with validation and error scenarios",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Set base URL if not already set",
+          "if (!pm.collectionVariables.get('baseUrl')) {",
+          "    pm.collectionVariables.set('baseUrl', 'http://localhost:3001');",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001",
+      "type": "string"
+    },
+    {
+      "key": "todoId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "Check API Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Verify that the API server is running properly"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Get All Todos",
+      "item": [
+        {
+          "name": "Get All Todos - Empty List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Get all todos when database is empty"
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Todos - With Data",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Get all todos after creating some test data"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Completed Todos Only",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos?completed=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"],
+              "query": [
+                {
+                  "key": "completed",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Filter todos to show only completed ones"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Incomplete Todos Only",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos?completed=false",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"],
+              "query": [
+                {
+                  "key": "completed",
+                  "value": "false"
+                }
+              ]
+            },
+            "description": "Filter todos to show only incomplete ones"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Todos - Sort by Title ASC",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos?orderBy=title&order=ASC",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"],
+              "query": [
+                {
+                  "key": "orderBy",
+                  "value": "title"
+                },
+                {
+                  "key": "order",
+                  "value": "ASC"
+                }
+              ]
+            },
+            "description": "Sort todos by title in ascending order"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Todos - Sort by Created Date DESC",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos?orderBy=created_at&order=DESC",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"],
+              "query": [
+                {
+                  "key": "orderBy",
+                  "value": "created_at"
+                },
+                {
+                  "key": "order",
+                  "value": "DESC"
+                }
+              ]
+            },
+            "description": "Sort todos by creation date, newest first"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Todos - Combined Filter and Sort",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos?completed=false&orderBy=title&order=ASC",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"],
+              "query": [
+                {
+                  "key": "completed",
+                  "value": "false"
+                },
+                {
+                  "key": "orderBy",
+                  "value": "title"
+                },
+                {
+                  "key": "order",
+                  "value": "ASC"
+                }
+              ]
+            },
+            "description": "Get incomplete todos sorted by title"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Create Todos",
+      "item": [
+        {
+          "name": "Create Todo - Minimal (Title Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Response has success field', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test('Response has data with id', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.have.property('id');",
+                  "    pm.collectionVariables.set('todoId', jsonData.data.id);",
+                  "});",
+                  "",
+                  "pm.test('Todo has correct default values', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.completed).to.be.false;",
+                  "    pm.expect(jsonData.data.description).to.be.null;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"My First Todo\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Create a todo with only the required title field"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Todo - Complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Complete Todo Example\",\n  \"description\": \"This todo has all possible fields filled out\",\n  \"completed\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Create a todo with all available fields"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Todo - Already Completed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Already Completed Todo\",\n  \"description\": \"This todo is created as completed\",\n  \"completed\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Create a todo that's marked as completed from the start"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Todo - Max Length Fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"This is a very long title that approaches the maximum allowed length of 200 characters. It's designed to test the boundary conditions of our validation system. We want to ensure it fits exactly within limits.\",\n  \"description\": \"This is a very long description that approaches the maximum allowed length of 1000 characters. It contains multiple sentences and paragraphs to test how our system handles longer text content. We want to ensure that users can provide detailed descriptions for their todos when needed. This description continues to add more content to reach closer to the limit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Create a todo with maximum length title (200 chars) and description (1000 chars)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Get Todo by ID",
+      "item": [
+        {
+          "name": "Get Todo by ID - Existing",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/{{todoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "{{todoId}}"]
+            },
+            "description": "Get a specific todo by its ID"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Todo by ID - Non-existent",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/999999",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "999999"]
+            },
+            "description": "Try to get a todo that doesn't exist (should return 404)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Update Todos",
+      "item": [
+        {
+          "name": "Update Todo - Title Only",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Todo Title\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/{{todoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "{{todoId}}"]
+            },
+            "description": "Update only the title of an existing todo"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Todo - Description Only",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"This is an updated description for the todo\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/{{todoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "{{todoId}}"]
+            },
+            "description": "Update only the description of an existing todo"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Todo - Mark as Complete",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"completed\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/{{todoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "{{todoId}}"]
+            },
+            "description": "Mark a todo as completed"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Todo - Mark as Incomplete",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"completed\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/{{todoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "{{todoId}}"]
+            },
+            "description": "Mark a todo as incomplete"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Todo - All Fields",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Completely Updated Todo\",\n  \"description\": \"This todo has been completely updated with new title, description, and completion status\",\n  \"completed\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/{{todoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "{{todoId}}"]
+            },
+            "description": "Update all fields of a todo at once"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Todo - Clear Description",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/{{todoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "{{todoId}}"]
+            },
+            "description": "Clear the description by setting it to null"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Delete Todos",
+      "item": [
+        {
+          "name": "Delete Todo - Existing",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/{{todoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "{{todoId}}"]
+            },
+            "description": "Delete an existing todo"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Todo - Non-existent",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/999999",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "999999"]
+            },
+            "description": "Try to delete a todo that doesn't exist (should return 404)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Validation Error Tests",
+      "item": [
+        {
+          "name": "Create Todo - Missing Title",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Todo without title - should fail\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Try to create a todo without title (should return 400)"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Todo - Empty Title",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"description\": \"Todo with empty title - should fail\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Try to create a todo with empty title (should return 400)"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Todo - Title Too Long",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"This title is intentionally way too long to exceed the 200 character limit that we have set for validation. It contains many words and characters to test the boundary validation. This should definitely fail validation and return a 400 error with appropriate message.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Try to create a todo with title exceeding 200 characters (should return 400)"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Todo - Description Too Long",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Valid Title\",\n  \"description\": \"This description is intentionally way too long to exceed the 1000 character limit that we have set for validation. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. This text continues to ensure we exceed the 1000 character limit for testing purposes.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Try to create a todo with description exceeding 1000 characters (should return 400)"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Todo - Invalid Completed Type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Valid Title\",\n  \"completed\": \"true\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Try to create a todo with completed as string instead of boolean (should return 400)"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Todo - No Fields",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "1"]
+            },
+            "description": "Try to update a todo without providing any fields (should return 400)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Todo - Invalid ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/invalid",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "invalid"]
+            },
+            "description": "Try to get a todo with invalid ID format (should return 400)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Todos - Invalid Query Parameters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos?completed=invalid&orderBy=invalid&order=invalid",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"],
+              "query": [
+                {
+                  "key": "completed",
+                  "value": "invalid"
+                },
+                {
+                  "key": "orderBy",
+                  "value": "invalid"
+                },
+                {
+                  "key": "order",
+                  "value": "invalid"
+                }
+              ]
+            },
+            "description": "Try to get todos with invalid query parameters (should return 400)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Edge Cases",
+      "item": [
+        {
+          "name": "Create Todo - Whitespace Title",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"   Whitespace Title   \",\n  \"description\": \"  Whitespace description  \"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Create a todo with whitespace that should be trimmed by sanitization"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Todo - Special Characters",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Todo with émojis 🚀 & spëcial chars!\",\n  \"description\": \"This tests unicode: 你好, español, français, العربية\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Create a todo with special characters and unicode"
+          },
+          "response": []
+        },
+        {
+          "name": "Malformed JSON",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Malformed JSON\",\n  \"description\": \"Missing closing quote\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Send malformed JSON to test error handling"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

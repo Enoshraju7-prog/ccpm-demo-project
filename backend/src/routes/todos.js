@@ -6,6 +6,7 @@ const {
   validateTodoId, 
   validateTodoQuery 
 } = require('../middleware/validation');
+const { sanitizeRequest, sanitizeTodoFields } = require('../middleware/sanitization');
 const { asyncHandler } = require('../middleware/errorHandler');
 
 const router = express.Router();
@@ -38,14 +39,14 @@ router.get('/:id', validateTodoId, asyncHandler(TodoController.getTodoById));
  * Create a new todo
  * Body: { title: string, description?: string, completed?: boolean }
  */
-router.post('/', validateCreateTodo, asyncHandler(TodoController.createTodo));
+router.post('/', sanitizeRequest, sanitizeTodoFields, validateCreateTodo, asyncHandler(TodoController.createTodo));
 
 /**
  * PUT /api/todos/:id
  * Update an existing todo
  * Body: { title?: string, description?: string, completed?: boolean }
  */
-router.put('/:id', validateTodoId, validateUpdateTodo, asyncHandler(TodoController.updateTodo));
+router.put('/:id', sanitizeRequest, sanitizeTodoFields, validateTodoId, validateUpdateTodo, asyncHandler(TodoController.updateTodo));
 
 /**
  * DELETE /api/todos/:id

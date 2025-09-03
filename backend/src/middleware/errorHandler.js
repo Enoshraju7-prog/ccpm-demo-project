@@ -3,22 +3,15 @@
  * Centralized error handling for the API
  */
 
+const { enhancedErrorLogger, logger } = require('./logger');
+
 /**
  * Global error handler middleware
  * This should be the last middleware in the Express app
  */
 function errorHandler(err, req, res, next) {
-  // Log the error for debugging
-  console.error('Error occurred:', {
-    message: err.message,
-    stack: err.stack,
-    url: req.url,
-    method: req.method,
-    body: req.body,
-    params: req.params,
-    query: req.query,
-    timestamp: new Date().toISOString()
-  });
+  // Use enhanced error logging
+  enhancedErrorLogger(err, req, res, () => {});
 
   // Default error response
   let statusCode = 500;

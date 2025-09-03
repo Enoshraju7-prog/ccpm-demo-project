@@ -8,7 +8,8 @@ const PORT = process.env.PORT || 3001;
 
 // Import routes and middleware
 const todoRoutes = require('./src/routes/todos');
-const { errorHandler, notFoundHandler, requestLogger } = require('./src/middleware/errorHandler');
+const { errorHandler, notFoundHandler } = require('./src/middleware/errorHandler');
+const { enhancedRequestLogger } = require('./src/middleware/logger');
 const { initializeDatabase } = require('./database/init');
 
 // Middleware
@@ -18,7 +19,7 @@ app.use(express.static('public'));
 
 // Request logging (only in development)
 if (process.env.NODE_ENV !== 'production') {
-  app.use(requestLogger);
+  app.use(enhancedRequestLogger);
 }
 
 // Basic health check route

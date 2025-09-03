@@ -3,6 +3,8 @@
  * Provides input validation for API requests
  */
 
+const { logValidationError } = require('./logger');
+
 /**
  * Validate todo creation data
  * Used for POST /api/todos
@@ -27,10 +29,10 @@ function validateCreateTodo(req, res, next) {
       field: 'title',
       message: 'Title cannot be empty'
     });
-  } else if (title.length > 255) {
+  } else if (title.length > 200) {
     errors.push({
       field: 'title',
-      message: 'Title cannot exceed 255 characters'
+      message: 'Title cannot exceed 200 characters'
     });
   }
 
@@ -58,6 +60,7 @@ function validateCreateTodo(req, res, next) {
   }
 
   if (errors.length > 0) {
+    logValidationError(req, errors);
     return res.status(400).json({
       success: false,
       error: {
@@ -103,10 +106,10 @@ function validateUpdateTodo(req, res, next) {
         field: 'title',
         message: 'Title cannot be empty'
       });
-    } else if (title.length > 255) {
+    } else if (title.length > 200) {
       errors.push({
         field: 'title',
-        message: 'Title cannot exceed 255 characters'
+        message: 'Title cannot exceed 200 characters'
       });
     }
   }
@@ -135,6 +138,7 @@ function validateUpdateTodo(req, res, next) {
   }
 
   if (errors.length > 0) {
+    logValidationError(req, errors);
     return res.status(400).json({
       success: false,
       error: {
