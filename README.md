@@ -1,6 +1,19 @@
 # Todo List App
 
-A full-stack todo list application built with React frontend and Node.js/Express backend.
+> **CCPM Demo Project** - This is a Proof of Concept (POC) demonstrating [Claude Code Project Management (CCPM)](https://github.com/automazeio/ccpm) workflow by [Automaze.io](https://automaze.io)
+
+A full-stack todo list application built with React frontend and Node.js/Express backend, showcasing the complete CCPM development workflow from PRD to production.
+
+## About This Demo
+
+This project demonstrates how CCPM enables:
+- 📝 **Spec-driven development** - From PRD to implementation
+- 🤖 **AI-powered workflow** - Multiple agents working in parallel
+- 📊 **GitHub-native tracking** - Issues as single source of truth
+- ⚡ **Parallel execution** - Multiple work streams simultaneously
+- 🔗 **Full traceability** - Every code change traces back to specs
+
+**Learn more about CCPM:** [github.com/automazeio/ccpm](https://github.com/automazeio/ccpm)
 
 ## Project Structure
 
@@ -107,7 +120,17 @@ Backend is configured to accept requests from the frontend development server.
 
 ## Project Status
 
-This project is part of the todo-list-app epic and serves as the foundational structure for building a full-featured todo application.
+This project serves as a **proof of concept** for the [Claude Code Project Management (CCPM)](https://github.com/automazeio/ccpm) system. It demonstrates the complete CCPM workflow:
+
+1. **PRD Creation** → Comprehensive product requirements
+2. **Epic Planning** → Technical implementation plan
+3. **Task Decomposition** → Granular, actionable tasks
+4. **GitHub Sync** → Issues with full traceability
+5. **Parallel Execution** → Multiple AI agents working simultaneously
+
+The entire todo list application was built using CCPM's structured approach, showcasing how spec-driven development with AI agents can accelerate delivery while maintaining quality.
+
+**Want to build with CCPM?** Check out the [CCPM documentation](CCPM-README.md) included in this repository or visit [github.com/automazeio/ccpm](https://github.com/automazeio/ccpm)
 
 ## License
 
